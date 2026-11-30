@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: museum-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:55432/museum_db}
+    username: ${SPRING_DATASOURCE_USERNAME:museum_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:museum_dev_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64:Q2hhbmdlVGhpc0RldmVsb3BtZW50U2VjcmV0QmVmb3JlUHJvZHVjdGlvblVzZVNpeHR5Rm91ckJ5dGVzISE=}
+    issuer: ${JWT_ISSUER:museum-system}
+    access-minutes: ${ACCESS_TOKEN_MINUTES:15}
+    refresh-days: ${REFRESH_TOKEN_DAYS:14}
+  bootstrap:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:admin@museum.local}
+    name: ${BOOTSTRAP_ADMIN_NAME:Museum Administrator}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:MuseumAdmin2026!}
+  permanent-delete-enabled: ${PERMANENT_DELETE_ENABLED:false}

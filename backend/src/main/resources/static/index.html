@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Музей — управление бронированиями</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+    <section id="login-view" class="login-card">
+        <div class="brand-mark">М</div>
+        <h1>Информационная система музея</h1>
+        <p class="muted">Войдите, чтобы работать с бронированиями.</p>
+        <form id="login-form" class="form-grid one-column">
+            <label>Email
+                <input id="login-email" type="email" value="admin@museum.local" required>
+            </label>
+            <label>Пароль
+                <input id="login-password" type="password" required>
+            </label>
+            <button type="submit" class="primary">Войти</button>
+        </form>
+        <p id="login-error" class="error-text"></p>
+    </section>
+
+    <section id="app-view" class="hidden">
+        <header class="app-header">
+            <div class="brand-line">
+                <div class="brand-mark small">М</div>
+                <div>
+                    <h1>Музей</h1>
+                    <p id="current-user" class="muted"></p>
+                </div>
+            </div>
+            <button id="logout-button" class="secondary">Выйти</button>
+        </header>
+
+        <nav class="tabs">
+            <button data-view="bookings" class="tab active">Бронирования</button>
+            <button data-view="analytics" class="tab">Статистика</button>
+            <button data-view="admin" class="tab admin-only hidden">Администрирование</button>
+        </nav>
+
+        <section id="bookings-view" class="panel view-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Бронирования</h2>
+                    <p class="muted">Поиск, фильтрация и управление записями.</p>
+                </div>
+                <div class="actions editor-only">
+                    <button id="add-booking" class="primary">Добавить</button>
+                    <button id="export-bookings" class="secondary">Экспорт CSV</button>
+                </div>
+            </div>
+
+            <div class="filters">
+                <input id="search" type="search" placeholder="Код, посетитель, email или выставка">
+                <select id="status-filter">
+                    <option value="">Все статусы</option>
+                    <option>CREATED</option>
+                    <option>CONFIRMED</option>
+                    <option>COMPLETED</option>
+                    <option>CANCELLED</option>
+                </select>
+                <select id="exhibition-filter"><option value="">Все выставки</option></select>
+                <select id="paid-filter">
+                    <option value="">Любая оплата</option>
+                    <option value="true">Оплачено</option>
+                    <option value="false">Не оплачено</option>
+                </select>
+                <select id="archive-filter">
+                    <option value="false">Активные</option>
+                    <option value="true">Архив</option>
+                </select>
+                <select id="sort-filter">
+                    <option value="visitDate,asc">Дата посещения ↑</option>
+                    <option value="visitDate,desc">Дата посещения ↓</option>
+                    <option value="price,desc">Цена ↓</option>
+                    <option value="createdAt,desc">Сначала новые</option>
+                </select>
+                <button id="reset-filters" class="secondary">Сбросить</button>
+            </div>
+
+            <div class="bulk-bar editor-only">
+                <select id="bulk-action">
+                    <option value="">Массовое действие</option>
+                    <option value="ARCHIVE">Архивировать</option>
+                    <option value="RESTORE">Восстановить</option>
+                    <option value="CHANGE_STATUS">Изменить статус</option>
+                    <option value="ADD_TAG">Добавить тег</option>
+                    <option value="REMOVE_TAG">Удалить тег</option>
+                </select>
+                <input id="bulk-value" placeholder="Статус или тег">
+                <button id="apply-bulk" class="secondary">Применить</button>
+                <label class="file-button">Импорт CSV
+                    <input id="csv-file" type="file" accept=".csv,text/csv">
+                </label>
+                <label class="checkbox-label"><input id="update-existing" type="checkbox"> Обновлять существующие</label>
+                <button id="preview-import" class="secondary">Проверить CSV</button>
+                <button id="apply-import" class="secondary">Импортировать</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th><input id="select-all" type="checkbox"></th>
+                        <th>Код</th>
+                        <th>Посетитель</th>
+                        <th>Выставка</th>
+                        <th>Дата</th>
+                        <th>Статус</th>
+                        <th>Цена</th>
+                        <th>Оплата</th>
+                        <th>Приоритет</th>
+                        <th>Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody id="booking-rows"></tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <button id="previous-page" class="secondary">Назад</button>
+                <span id="page-info"></span>
+                <button id="next-page" class="secondary">Вперёд</button>
+            </div>
+        </section>
+
+        <section id="analytics-view" class="panel view-panel hidden">
+            <div class="panel-heading">
+                <div>
+                    <h2>Статистика</h2>
+                    <p class="muted">Сводные показатели по бронированиям.</p>
+                </div>
+                <button id="refresh-analytics" class="secondary">Обновить</button>
+            </div>
+            <div id="analytics-cards" class="stat-grid"></div>
+            <div class="chart-grid">
+                <div class="subpanel"><h3>По статусам</h3><div id="status-stats"></div></div>
+                <div class="subpanel"><h3>По выставкам</h3><div id="exhibition-stats"></div></div>
+                <div class="subpanel"><h3>По приоритету</h3><div id="priority-stats"></div></div>
+            </div>
+        </section>
+
+        <section id="admin-view" class="panel view-panel hidden">
+            <div class="panel-heading"><h2>Администрирование</h2></div>
+            <div class="admin-grid">
+                <div class="subpanel">
+                    <div class="panel-heading">
+                        <h3>Пользователи</h3>
+                        <button id="add-user" class="primary">Создать</button>
+                    </div>
+                    <div id="user-list"></div>
+                </div>
+                <div class="subpanel">
+                    <div class="panel-heading">
+                        <h3>Журнал аудита</h3>
+                        <input id="audit-search" placeholder="Поиск в аудите">
+                    </div>
+                    <div id="audit-list"></div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<dialog id="booking-dialog">
+    <form id="booking-form" class="dialog-form">
+        <div class="panel-heading">
+            <h2 id="booking-dialog-title">Бронирование</h2>
+            <button type="button" data-close-dialog class="icon-button">×</button>
+        </div>
+        <input id="booking-id" type="hidden">
+        <input id="booking-version" type="hidden">
+        <div class="form-grid">
+            <label>Посетитель<select id="booking-visitor" required></select></label>
+            <label>Выставка<select id="booking-exhibition" required></select></label>
+            <label>Дата посещения<input id="booking-date" type="date" required></label>
+            <label>Статус
+                <select id="booking-status" required>
+                    <option>CREATED</option><option>CONFIRMED</option>
+                    <option>COMPLETED</option><option>CANCELLED</option>
+                </select>
+            </label>
+            <label>Цена<input id="booking-price" type="number" min="0.01" step="0.01"></label>
+            <label class="checkbox-label"><input id="booking-paid" type="checkbox"> Оплачено</label>
+            <label class="full-width">Теги через запятую<input id="booking-tags" maxlength="400"></label>
+        </div>
+        <p id="booking-error" class="error-text"></p>
+        <div class="dialog-actions">
+            <button type="button" data-close-dialog class="secondary">Отмена</button>
+            <button type="submit" class="primary">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="notes-dialog">
+    <div class="dialog-form">
+        <div class="panel-heading">
+            <h2>Заметки</h2>
+            <button type="button" data-close-notes class="icon-button">×</button>
+        </div>
+        <div id="notes-list"></div>
+        <form id="note-form" class="form-grid one-column editor-only">
+            <textarea id="note-text" maxlength="2000" placeholder="Текст заметки" required></textarea>
+            <label class="checkbox-label"><input id="note-pinned" type="checkbox"> Закрепить</label>
+            <button class="primary" type="submit">Добавить заметку</button>
+        </form>
+    </div>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
