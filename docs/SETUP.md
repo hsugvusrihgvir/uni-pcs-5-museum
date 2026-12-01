@@ -1,27 +1,108 @@
-# Подготовка проекта к запуску
+# Подготовка и запуск проекта
 
-Перед первым запуском проекта или тестов нужно один раз настроить локальную PostgreSQL.
+## Необходимые программы
 
-1. Установить и запустить PostgreSQL.
-2. Клонировать репозиторий и открыть проект как Maven-проект.
-3. Использовать JDK, указанную в `pom.xml`, и выполнить Maven Reload, чтобы зависимости загрузились.
-4. Создать локальную БД:
+- Docker Desktop;
+- JDK 21;
+- Maven 3.9 или новее;
+- IDE по выбору, например IntelliJ IDEA.
 
-```sql
-CREATE DATABASE museum_db;
+## Настройка окружения
+
+1. Клонировать репозиторий и перейти в его корень.
+2. Создать `.env` на основе `.env.example`.
+3. При необходимости изменить в `.env` пароль PostgreSQL, временный пароль администратора и JWT-секрет.
+
+Файл `.env` содержит локальные настройки и не добавляется в Git. Файл `.env.example` содержит пример всех необходимых переменных.
+
+## Запуск КР №3 через Docker
+
+Сначала запустить Docker Desktop, затем выполнить из корня проекта:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\backend\start-compose.ps1
 ```
 
-5. Подключиться именно к `museum_db` и выполнить по порядку:
+Этот скрипт запускает команду:
+
+```powershell
+docker compose --env-file .env -f backend/docker-compose.yml up -d --build --wait
+```
+
+Через Docker Compose запускаются:
+
+- `postgres` — PostgreSQL 17;
+- `backend` — Spring Boot backend и статический web-интерфейс.
+
+При первом запуске Flyway автоматически выполняет миграции из `backend/src/main/resources/db/migration`:
+
+1. `V1__create_backend_schema.sql` создаёт и дополняет схему;
+2. `V2__add_test_data.sql` добавляет начальные тестовые данные.
+
+## Проверка запуска
+
+Проверить контейнеры:
+
+```powershell
+docker compose --env-file .env -f backend/docker-compose.yml ps
+```
+
+У контейнеров `postgres` и `backend` должно быть состояние `healthy`.
+
+Адреса системы:
+
+| Назначение | Адрес |
+|---|---|
+| Web-интерфейс | <http://localhost:8080/> |
+| Swagger UI | <http://localhost:8080/swagger-ui.html> |
+| OpenAPI JSON | <http://localhost:8080/v3/api-docs> |
+| Healthcheck | <http://localhost:8080/actuator/health> |
+| PostgreSQL | `jdbc:postgresql://localhost:55432/museum_db` |
+
+Посмотреть логи backend:
+
+```powershell
+docker compose --env-file .env -f backend/docker-compose.yml logs backend
+```
+
+## Первый вход
+
+Email и временный пароль администратора берутся из `.env`:
 
 ```text
-database/schema.sql
-database/data.sql
+BOOTSTRAP_ADMIN_EMAIL
+BOOTSTRAP_ADMIN_PASSWORD
 ```
 
-`schema.sql` создаёт структуру БД, а `data.sql` заполняет её тестовыми данными.
+Администратор создаётся при первом запуске на пустой базе. После входа система требует заменить временный пароль.
 
-6. В корне проекта создать `.env` на основе `.env.example`:
+## Запуск JavaFX-приложения КР №2
 
+PostgreSQL из Docker опубликован на порту `55432`. Параметры `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` и `DB_PASSWORD` в `.env` должны соответствовать параметрам контейнера.
 
+После запуска PostgreSQL выполнить из корня проекта:
 
-> `data.sql` очищает тестовые таблицы и сбрасывает ID.
+```powershell
+mvn javafx:run
+```
+
+JavaFX-приложение запускается локально и подключается к PostgreSQL напрямую через JDBC. Оно не является Docker-контейнером.
+
+## Проверка backend без Docker
+
+Из каталога `backend` можно выполнить:
+
+```powershell
+mvn test
+mvn clean package
+```
+
+Для полного запуска без Docker требуется доступная PostgreSQL и переменные `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, а также настройки JWT и администратора.
+
+## Остановка
+
+```powershell
+docker compose --env-file .env -f backend/docker-compose.yml down
+```
+
+Обычная остановка не удаляет данные PostgreSQL. Не используйте `down -v`, если данные нужно сохранить: параметр `-v` удаляет Docker volume вместе с базой.
