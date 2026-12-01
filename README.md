@@ -10,14 +10,14 @@
 
 ## Быстрый запуск КР №3
 
-Перед запуском должны быть установлены Docker Desktop, JDK 21 и Maven 3.9 или новее.
+Для запуска КР №3 достаточно Git и работающего Docker с командой `docker compose`. JDK 21 и Maven 3.9 или новее нужны для локальной сборки и запуска JavaFX.
 
 1. Создать в корне проекта `.env` на основе `.env.example`.
-2. Запустить Docker Desktop.
+2. Запустить Docker Desktop или Docker Engine.
 3. Из корня проекта выполнить:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\backend\start-compose.ps1
+```shell
+docker compose --project-directory . --env-file .env -f backend/docker-compose.yml up -d --build --wait
 ```
 
 После запуска доступны:
