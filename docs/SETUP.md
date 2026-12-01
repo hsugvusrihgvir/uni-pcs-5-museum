@@ -123,7 +123,9 @@ Windows PowerShell:
 
 ```powershell
 $bytes = New-Object byte[] 64
-[Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+$generator = [Security.Cryptography.RandomNumberGenerator]::Create()
+$generator.GetBytes($bytes)
+$generator.Dispose()
 [Convert]::ToBase64String($bytes)
 ```
 
@@ -302,7 +304,7 @@ JavaFX-приложение запускается на компьютере к�
 
 Если приложение запускается из IntelliJ IDEA, working directory должен указывать на корень проекта, иначе библиотека dotenv не найдёт `.env`.
 
-## 12. Проверка backend без Docker-сборки
+## 12. Проверка и запуск backend без Docker
 
 Из каталога `backend`:
 
@@ -320,6 +322,47 @@ mvn clean package
 - `JWT_SECRET_BASE64`;
 - `BOOTSTRAP_ADMIN_EMAIL`;
 - `BOOTSTRAP_ADMIN_PASSWORD`.
+
+Spring Boot не читает корневой `.env` напрямую. При запуске без Docker параметры нужно передать системными переменными.
+
+Сначала установите PostgreSQL, подключитесь под администратором и создайте пользователя и базу:
+
+```sql
+CREATE USER museum_app WITH PASSWORD 'museum_dev_password';
+CREATE DATABASE museum_db OWNER museum_app;
+```
+
+Windows PowerShell:
+
+```powershell
+$env:SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/museum_db"
+$env:SPRING_DATASOURCE_USERNAME="museum_app"
+$env:SPRING_DATASOURCE_PASSWORD="museum_dev_password"
+$env:JWT_SECRET_BASE64="Q2hhbmdlVGhpc0RldmVsb3BtZW50U2VjcmV0QmVmb3JlUHJvZHVjdGlvblVzZVNpeHR5Rm91ckJ5dGVzISE="
+$env:BOOTSTRAP_ADMIN_EMAIL="admin@museum.local"
+$env:BOOTSTRAP_ADMIN_NAME="Museum Administrator"
+$env:BOOTSTRAP_ADMIN_PASSWORD="MuseumAdmin2026!"
+
+cd backend
+mvn spring-boot:run
+```
+
+macOS или Linux:
+
+```shell
+export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/museum_db"
+export SPRING_DATASOURCE_USERNAME="museum_app"
+export SPRING_DATASOURCE_PASSWORD="museum_dev_password"
+export JWT_SECRET_BASE64="Q2hhbmdlVGhpc0RldmVsb3BtZW50U2VjcmV0QmVmb3JlUHJvZHVjdGlvblVzZVNpeHR5Rm91ckJ5dGVzISE="
+export BOOTSTRAP_ADMIN_EMAIL="admin@museum.local"
+export BOOTSTRAP_ADMIN_NAME="Museum Administrator"
+export BOOTSTRAP_ADMIN_PASSWORD="MuseumAdmin2026!"
+
+cd backend
+mvn spring-boot:run
+```
+
+Flyway создаст таблицы и тестовые данные в локальной PostgreSQL. Если локальная база работает не на порту `5432`, укажите фактический порт в `SPRING_DATASOURCE_URL`.
 
 ## 13. Обновление проекта на другом компьютере
 
@@ -343,6 +386,8 @@ Docker Desktop или Docker Engine не запущен либо ещё загр
 2. Дождитесь состояния `Running`.
 3. Проверьте `docker info`.
 4. Если Docker возвращает внутреннюю ошибку API, перезапустите Docker Desktop.
+
+Если Compose сообщает, что параметр `--wait` неизвестен, обновите Docker Desktop или Docker Compose. Временно можно убрать `--wait`, дождаться запуска контейнеров и проверить их командой `docker compose ... ps`.
 
 ### Файл `.env` не найден
 

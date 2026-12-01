@@ -7,12 +7,12 @@ ENV_FILE="$PROJECT_ROOT/.env"
 COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
 
 if [ ! -f "$ENV_FILE" ]; then
-    echo "Файл .env не найден. Скопируйте .env.example в .env и проверьте значения." >&2
+    echo ".env was not found. Copy .env.example to .env and check its values." >&2
     exit 1
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
-    echo "Команда docker не найдена. Установите и запустите Docker." >&2
+    echo "Docker was not found. Install and start Docker." >&2
     exit 1
 fi
 
@@ -23,4 +23,4 @@ docker compose \
     -f "$COMPOSE_FILE" \
     up -d --build --wait
 
-echo "Система запущена: http://localhost:8080/"
+echo "System started. Open the address configured by APP_PORT in .env."
